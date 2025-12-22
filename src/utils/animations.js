@@ -1,9 +1,8 @@
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { TextPlugin } from 'gsap/TextPlugin';
 
 
-gsap.registerPlugin(ScrollTrigger, TextPlugin);
+gsap.registerPlugin(ScrollTrigger);
 
 
 export const pageLoad = (container) => {
@@ -27,31 +26,6 @@ export const fadeInUp = (element, delay = 0) => {
 };
 
 
-export const textReveal = (element) => {
-    gsap.to(element, {
-        backgroundSize: '100% 100%',
-        duration: 1.5,
-        ease: 'power3.out'
-    });
-};
-
-
-export const staggerCards = (container) => {
-    gsap.utils.toArray(container).forEach(section => {
-        gsap.from(section.querySelectorAll('.card'), {
-            scrollTrigger: {
-                trigger: section,
-                start: 'top 80%',
-                toggleActions: 'play none none none'
-            },
-            y: 100,
-            opacity: 0,
-            duration: 0.8,
-            stagger: 0.1,
-            ease: 'back.out(1.7)'
-        });
-    });
-};
 
 
 export const hoverScale = (element, scale = 1.05) => {
