@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { MdDelete } from "react-icons/md";
+import React from 'react';
 
 const MovieCard = ({ movie, showActions = false, onRemove }) => {
     return (
@@ -87,4 +88,4 @@ const MovieCard = ({ movie, showActions = false, onRemove }) => {
     );
 };
 
-export default MovieCard;
+export default React.memo(MovieCard);

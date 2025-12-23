@@ -36,6 +36,8 @@ const useProfilePage = () => {
     const [movies, setMovies] = useState([]);
     const [moviesLoading, setMoviesLoading] = useState(false);
     const [showAddMovieModal, setShowAddMovieModal] = useState(false);
+    const [isEditingMovie, setIsEditingMovie] = useState(false);
+    const [editingMovieId, setEditingMovieId] = useState(null);
 
     const [userStats, setUserStats] = useState({
         moviesWatched: 0
@@ -93,7 +95,7 @@ const useProfilePage = () => {
 
         try {
             const token = localStorage.getItem('token');
-            const response = await fetch(`${API_BASE_URL}/users/${user.id}`, {
+            const response = await fetch(`${API_BASE_URL}/users/update/${user.id}`, {
                 method: 'PUT',
                 headers: {
                     'Content-Type': 'application/json',
@@ -147,8 +149,9 @@ const useProfilePage = () => {
     const fetchMovies = useCallback(async () => {
         setMoviesLoading(true);
         try {
-            const moviesData = await getMovies();
-            setMovies(moviesData || []);
+            const response = await getMovies();
+            const moviesData = response?.movies || response || [];
+            setMovies(Array.isArray(moviesData) ? moviesData : []);
         } catch (error) {
             console.error('Failed to fetch movies:', error);
             setMovies([]);
@@ -167,7 +170,7 @@ const useProfilePage = () => {
             });
             if (statsResponse.ok) {
                 const statsData = await statsResponse.json();
-                setAdminStats(statsData);
+                setAdminStats(statsData.data || statsData);
             }
 
             if (activeTab === 'users') {
@@ -176,7 +179,7 @@ const useProfilePage = () => {
                 });
                 if (response.ok) {
                     const data = await response.json();
-                    setUsers(data.users || []);
+                    setUsers(data.data?.users || data.users || []);
                 }
             }
 
@@ -257,7 +260,7 @@ const useProfilePage = () => {
         e.preventDefault();
         try {
             const token = localStorage.getItem('token');
-            const response = await fetch(`${API_BASE_URL}/movies`, {
+            const response = await fetch(`${API_BASE_URL}/movies/movies`, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
@@ -283,6 +286,75 @@ const useProfilePage = () => {
             console.error('Failed to add movie:', error);
         }
     }, [fetchMovies, newMovie]);
+
+    const handleEditMovie = useCallback((movie) => {
+        setIsEditingMovie(true);
+        setEditingMovieId(movie._id);
+        setNewMovie({
+            title: movie.title,
+            genre: movie.genre,
+            releaseYear: movie.releaseYear,
+            director: movie.director,
+            synopsis: movie.synopsis,
+            posterUrl: movie.posterUrl
+        });
+        setShowAddMovieModal(true);
+    }, []);
+
+    const handleUpdateMovie = useCallback(async (e) => {
+        e.preventDefault();
+        try {
+            const token = localStorage.getItem('token');
+            const response = await fetch(`${API_BASE_URL}/movies/${editingMovieId}`, {
+                method: 'PUT',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${token}`
+                },
+                body: JSON.stringify(newMovie)
+            });
+
+            if (response.ok) {
+                setNewMovie({
+                    title: '',
+                    genre: '',
+                    releaseYear: '',
+                    director: '',
+                    synopsis: '',
+                    posterUrl: ''
+                });
+                setShowAddMovieModal(false);
+                setIsEditingMovie(false);
+                setEditingMovieId(null);
+                alert('Movie updated successfully!');
+                fetchMovies();
+            }
+        } catch (error) {
+            console.error('Failed to update movie:', error);
+        }
+    }, [fetchMovies, newMovie, editingMovieId]);
+
+    const handleSubmitMovie = useCallback((e) => {
+        if (isEditingMovie) {
+            handleUpdateMovie(e);
+        } else {
+            handleAddMovie(e);
+        }
+    }, [isEditingMovie, handleUpdateMovie, handleAddMovie]);
+
+    const handleCloseModal = useCallback(() => {
+        setShowAddMovieModal(false);
+        setIsEditingMovie(false);
+        setEditingMovieId(null);
+        setNewMovie({
+            title: '',
+            genre: '',
+            releaseYear: '',
+            director: '',
+            synopsis: '',
+            posterUrl: ''
+        });
+    }, []);
 
     return {
         user,
@@ -310,6 +382,8 @@ const useProfilePage = () => {
         moviesLoading,
         showAddMovieModal,
         setShowAddMovieModal,
+        isEditingMovie,
+        editingMovieId,
 
         userStats,
         statsLoading,
@@ -320,7 +394,10 @@ const useProfilePage = () => {
         handleCancel,
         handleDeleteUser,
         handleDeleteMovie,
-        handleAddMovie
+        handleAddMovie,
+        handleEditMovie,
+        handleSubmitMovie,
+        handleCloseModal
     };
 };
 

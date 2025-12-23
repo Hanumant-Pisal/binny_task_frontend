@@ -2,7 +2,8 @@ const ManageMoviesTab = ({
     movies,
     moviesLoading,
     setShowAddMovieModal,
-    handleDeleteMovie
+    handleDeleteMovie,
+    handleEditMovie
 }) => {
     return (
         <div className="bg-white/5 backdrop-blur-sm rounded-2xl p-6 border border-white/10 shadow-xl">
@@ -53,6 +54,12 @@ const ManageMoviesTab = ({
                                     </div>
                                 </div>
                                 <div className="flex items-center space-x-2">
+                                    <button
+                                        onClick={() => handleEditMovie(movie)}
+                                        className="px-3 py-1 bg-blue-500/20 border border-blue-500/30 rounded-lg text-blue-400 text-sm hover:bg-blue-500/30 transition-all duration-300"
+                                    >
+                                        Edit
+                                    </button>
                                     <button
                                         onClick={() => handleDeleteMovie(movie._id)}
                                         className="px-3 py-1 bg-red-500/20 border border-red-500/30 rounded-lg text-red-400 text-sm hover:bg-red-500/30 transition-all duration-300"

@@ -3,26 +3,38 @@ import { searchMovies } from '../services/movieService';
 import MovieCard from '../components/MovieCard';
 import LoadingSpinner from '../components/LoadingSpinner';
 import { MdMenu } from "react-icons/md";
+import { useDebounce } from '../hooks/useDebounce';
+
+const PREDEFINED_GENRES = [
+    'Action', 'Adventure', 'Comedy', 'Drama', 'Fantasy', 'Horror',
+    'Mystery', 'Romance', 'Sci-Fi', 'Thriller', 'Animation',
+    'Crime', 'Documentary', 'Family', 'History', 'Music', 'War',
+    'Western', 'Biography', 'Sport', 'Musical', 'Superhero'
+];
 
 const MovieListPage = () => {
     const [movies, setMovies] = useState([]);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState(null);
     const [searchTerm, setSearchTerm] = useState('batman');
-    const [debouncedSearchTerm, setDebouncedSearchTerm] = useState('batman');
+    const debouncedSearchTerm = useDebounce(searchTerm, 700);
     const [selectedGenre, setSelectedGenre] = useState('');
     const [sortBy, setSortBy] = useState('title');
     const [currentPage, setCurrentPage] = useState(1);
     const [totalResults, setTotalResults] = useState(0);
+    const MAX_MOVIES = 250;
+    const MAX_PAGES = 25;
+    const [isPaginating, setIsPaginating] = useState(false);
 
     
     useEffect(() => {
-        const timer = setTimeout(() => {
-            setDebouncedSearchTerm(searchTerm);
-        }, 500); 
-
-        return () => clearTimeout(timer);
-    }, [searchTerm]);
+        if (isPaginating) return;
+        
+        
+        if (searchTerm !== debouncedSearchTerm) {
+            setCurrentPage(1);
+        }
+    }, [debouncedSearchTerm, isPaginating, searchTerm]);
 
     const fetchMoviesData = useCallback(async (search = 'batman', page = 1) => {
         if (!search.trim()) return;
@@ -33,7 +45,8 @@ const MovieListPage = () => {
             const data = await searchMovies(search, page);
             if (data.Response === 'True') {
                 setMovies(data.Search || []);
-                setTotalResults(parseInt(data.totalResults) || 0);
+                const totalResults = parseInt(data.totalResults) || 0;
+                setTotalResults(Math.min(totalResults, MAX_MOVIES));
             } else {
                 setMovies([]);
                 setError(data.Error || 'No movies found');
@@ -43,6 +56,7 @@ const MovieListPage = () => {
             setMovies([]);
         } finally {
             setLoading(false);
+            setIsPaginating(false);
         }
     }, []);
 
@@ -54,14 +68,14 @@ const MovieListPage = () => {
     const handleSearch = (e) => {
         const newSearchTerm = e.target.value;
         setSearchTerm(newSearchTerm);
-        setCurrentPage(1);
     };
 
-    const displayMovies = movies;
-    const genres = [...new Set(displayMovies.map(movie => movie.Genre))];
-
     
-    const filteredMovies = displayMovies
+    const uniqueMovies = movies.filter((movie, index, self) =>
+        index === self.findIndex((m) => m.imdbID === movie.imdbID)
+    );
+    
+    const filteredMovies = uniqueMovies
         .filter(movie => 
             (selectedGenre === '' || movie.Genre === selectedGenre)
         )
@@ -114,7 +128,7 @@ const MovieListPage = () => {
                             className="px-3 py-2 bg-white/10 border border-white/20 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-pink-500/50 focus:border-pink-500/50 transition-all duration-300"
                         >
                             <option value="">All Genres</option>
-                            {genres.map(genre => (
+                            {PREDEFINED_GENRES.map(genre => (
                                 <option key={genre} value={genre} className="bg-gray-800">
                                     {genre}
                                 </option>
@@ -151,8 +165,8 @@ const MovieListPage = () => {
                
                 {filteredMovies.length > 0 ? (
                     <div className="grid md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
-                        {filteredMovies.map(movie => (
-                            <MovieCard key={movie.imdbID} movie={movie} />
+                        {filteredMovies.map((movie, index) => (
+                            <MovieCard key={movie.imdbID || `movie-${index}`} movie={movie} />
                         ))}
                     </div>
                 ) : (
@@ -167,7 +181,10 @@ const MovieListPage = () => {
                 {totalResults > 10 && (
                     <div className="flex justify-center items-center space-x-4 mt-12">
                         <button 
-                            onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
+                            onClick={() => {
+                                setIsPaginating(true);
+                                setCurrentPage(prev => Math.max(prev - 1, 1));
+                            }}
                             disabled={currentPage === 1}
                             className="px-6 py-3 bg-gradient-to-r from-pink-500/20 to-violet-500/20 border border-white/20 rounded-xl text-white font-semibold hover:from-pink-500/30 hover:to-violet-500/30 transition-all duration-300 backdrop-blur-sm disabled:opacity-50 disabled:cursor-not-allowed"
                         >
@@ -175,12 +192,15 @@ const MovieListPage = () => {
                         </button>
                         
                         <span className="text-white">
-                            Page {currentPage} of {Math.ceil(totalResults / 10)}
+                            Page {currentPage} of {Math.min(Math.ceil(totalResults / 10), MAX_PAGES)}
                         </span>
                         
                         <button 
-                            onClick={() => setCurrentPage(prev => prev + 1)}
-                            disabled={currentPage >= Math.ceil(totalResults / 10)}
+                            onClick={() => {
+                                setIsPaginating(true);
+                                setCurrentPage(prev => prev + 1);
+                            }}
+                            disabled={currentPage >= Math.min(Math.ceil(totalResults / 10), MAX_PAGES)}
                             className="px-6 py-3 bg-gradient-to-r from-pink-500/20 to-violet-500/20 border border-white/20 rounded-xl text-white font-semibold hover:from-pink-500/30 hover:to-violet-500/30 transition-all duration-300 backdrop-blur-sm disabled:opacity-50 disabled:cursor-not-allowed"
                         >
                             Next

@@ -1,13 +1,17 @@
 import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
-import HomePage from '../pages/HomePage';
-import MovieListPage from '../pages/MoveListPage';
-import MovieDetailsPage from '../pages/MovieDetailsPage';
-import AboutPage from '../pages/AboutPage';
-import ProfilePage from '../pages/ProfilePage';
-import LoginPage from '../pages/LoginPage';
-import RegisterPage from '../pages/RegisterPage';
+import { Suspense, lazy } from 'react';
+import LoadingSpinner from '../components/LoadingSpinner';
 import Header from '../components/Header';
 import Footer from '../components/Footer';
+
+// Lazy load pages
+const HomePage = lazy(() => import('../pages/HomePage'));
+const MovieListPage = lazy(() => import('../pages/MoveListPage'));
+const MovieDetailsPage = lazy(() => import('../pages/MovieDetailsPage'));
+const AboutPage = lazy(() => import('../pages/AboutPage'));
+const ProfilePage = lazy(() => import('../pages/ProfilePage'));
+const LoginPage = lazy(() => import('../pages/LoginPage'));
+const RegisterPage = lazy(() => import('../pages/RegisterPage'));
 
 const AppRouter = () => (
     <Router>
@@ -15,13 +19,13 @@ const AppRouter = () => (
             <Header />
             <main className="flex-1">
                 <Routes>
-                    <Route path="/" element={<HomePage />} />
-                    <Route path="/movies" element={<MovieListPage />} />
-                    <Route path="/movies/:id" element={<MovieDetailsPage />} />
-                    <Route path="/about" element={<AboutPage />} />
-                    <Route path="/profile" element={<ProfilePage />} />
-                    <Route path="/login" element={<LoginPage />} />
-                    <Route path="/register" element={<RegisterPage />} />
+                    <Route path="/" element={<Suspense fallback={<LoadingSpinner />}><HomePage /></Suspense>} />
+                    <Route path="/movies" element={<Suspense fallback={<LoadingSpinner />}><MovieListPage /></Suspense>} />
+                    <Route path="/movies/:id" element={<Suspense fallback={<LoadingSpinner />}><MovieDetailsPage /></Suspense>} />
+                    <Route path="/about" element={<Suspense fallback={<LoadingSpinner />}><AboutPage /></Suspense>} />
+                    <Route path="/profile" element={<Suspense fallback={<LoadingSpinner />}><ProfilePage /></Suspense>} />
+                    <Route path="/login" element={<Suspense fallback={<LoadingSpinner />}><LoginPage /></Suspense>} />
+                    <Route path="/register" element={<Suspense fallback={<LoadingSpinner />}><RegisterPage /></Suspense>} />
                 </Routes>
             </main>
             <Footer />

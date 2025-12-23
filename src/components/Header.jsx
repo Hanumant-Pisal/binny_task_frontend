@@ -1,5 +1,5 @@
 import { Link, useLocation } from 'react-router-dom';
-import { useState } from 'react';
+import { useState, memo } from 'react';
 import { useSelector } from 'react-redux';
 import { CgProfile } from "react-icons/cg";
 
@@ -145,4 +145,4 @@ const Header = () => {
     );
 };
 
-export default Header;
+export default memo(Header);

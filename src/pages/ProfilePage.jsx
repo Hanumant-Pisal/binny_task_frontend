@@ -28,13 +28,18 @@ const ProfilePage = () => {
         moviesLoading,
         showAddMovieModal,
         setShowAddMovieModal,
+        isEditingMovie,
+        editingMovieId,
         handleLogout,
         handleEdit,
         handleSave,
         handleCancel,
         handleDeleteUser,
         handleDeleteMovie,
-        handleAddMovie
+        handleAddMovie,
+        handleEditMovie,
+        handleSubmitMovie,
+        handleCloseModal
     } = useProfilePage();
 
     if (!isAuthenticated) {
@@ -186,6 +191,7 @@ const ProfilePage = () => {
                                 moviesLoading={moviesLoading}
                                 setShowAddMovieModal={setShowAddMovieModal}
                                 handleDeleteMovie={handleDeleteMovie}
+                                handleEditMovie={handleEditMovie}
                             />
                         )}
                     </div>
@@ -193,10 +199,11 @@ const ProfilePage = () => {
 
                 <AddMovieModal
                     show={showAddMovieModal}
-                    onClose={() => setShowAddMovieModal(false)}
+                    onClose={handleCloseModal}
                     newMovie={newMovie}
                     setNewMovie={setNewMovie}
-                    onSubmit={handleAddMovie}
+                    onSubmit={handleSubmitMovie}
+                    isEditing={isEditingMovie}
                 />
             </div>
         </div>

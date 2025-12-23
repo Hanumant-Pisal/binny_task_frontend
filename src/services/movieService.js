@@ -1,10 +1,16 @@
 import axios from 'axios';
 import { API_BASE_URL, OMDB_API_KEY, OMDB_BASE_URL } from '../utils/apiConfig';
+import { apiCache } from '../utils/apiCache';
 
 
 export const searchMovies = async (searchTerm, page = 1) => {
+    const cacheKey = `search_${searchTerm}_${page}`;
+    const cached = apiCache.get(cacheKey);
+    if (cached) return cached;
+    
     try {
         const response = await axios.get(`${OMDB_BASE_URL}/?s=${searchTerm}&page=${page}&apikey=${OMDB_API_KEY}`);
+        apiCache.set(cacheKey, response.data);
         return response.data;
     } catch (error) {
         throw new Error('Failed to search movies');
@@ -12,8 +18,13 @@ export const searchMovies = async (searchTerm, page = 1) => {
 };
 
 export const fetchMovieById = async (imdbID) => {
+    const cacheKey = `movie_${imdbID}`;
+    const cached = apiCache.get(cacheKey);
+    if (cached) return cached;
+    
     try {
         const response = await axios.get(`${OMDB_BASE_URL}/?i=${imdbID}&apikey=${OMDB_API_KEY}`);
+        apiCache.set(cacheKey, response.data);
         return response.data;
     } catch (error) {
         throw new Error('Failed to fetch movie details');
@@ -22,12 +33,12 @@ export const fetchMovieById = async (imdbID) => {
 
 
 export const fetchMovies = () =>
-    axios.get(`${API_BASE_URL}/movies`);
+    axios.get(`${API_BASE_URL}/movies/movies`);
 
 export const getMovies = async () => {
     try {
         const token = localStorage.getItem('token');
-        const response = await axios.get(`${API_BASE_URL}/movies`, {
+        const response = await axios.get(`${API_BASE_URL}/movies/movies`, {
             headers: { 'Authorization': `Bearer ${token}` }
         });
         return response.data;
@@ -49,14 +60,18 @@ export const deleteMovie = async (movieId) => {
 };
 
 export const getTrendingMovies = async () => {
+    const cacheKey = 'trending_movies';
+    const cached = apiCache.get(cacheKey);
+    if (cached) return cached;
+    
     try {
         const trendingSearches = ['batman', 'avengers', 'inception', 'interstellar', 'joker'];
         const randomSearch = trendingSearches[Math.floor(Math.random() * trendingSearches.length)];
         const response = await axios.get(`${OMDB_BASE_URL}/?s=${randomSearch}&apikey=${OMDB_API_KEY}`);
         
         if (response.data.Response === 'True') {
-            
-            const movies = response.data.Search.slice(0, 6);
+            // Limit to 5 movies for trending section
+            const movies = response.data.Search.slice(0, 5);
             const detailedMovies = await Promise.all(
                 movies.map(async (movie) => {
                     try {
@@ -67,6 +82,7 @@ export const getTrendingMovies = async () => {
                     }
                 })
             );
+            apiCache.set(cacheKey, detailedMovies);
             return detailedMovies;
         }
         return [];
